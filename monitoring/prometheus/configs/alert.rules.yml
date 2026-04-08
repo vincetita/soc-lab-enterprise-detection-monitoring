@@ -1,0 +1,143 @@
+##############################################################################
+# SOC LAB - PROMETHEUS ALERT RULES
+# File: alert.rules.yml
+#
+# Purpose:
+# Define alerting conditions based on system metrics.
+#
+# Design Goals:
+# - Detect availability issues (targets down)
+# - Detect resource stress (CPU, memory, disk)
+# - Provide meaningful alerts for SOC correlation
+##############################################################################
+
+groups:
+  - name: soc-lab-alerts
+    rules:
+
+##############################################################################
+# ALERT: TARGET DOWN
+##############################################################################
+
+      - alert: InstanceDown
+        expr: up == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Instance down ({{ $labels.instance }})"
+          description: |
+            Prometheus target is not reachable.
+            Possible causes:
+            - host is down
+            - exporter not running
+            - network issue
+
+##############################################################################
+# ALERT: HIGH CPU USAGE
+##############################################################################
+
+      - alert: HighCPUUsage
+        expr: (100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[2m])) * 100)) > 85
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: |
+            CPU usage is above 85% for more than 1 minute.
+            Possible causes:
+            - brute force attack
+            - heavy process
+            - system overload
+
+##############################################################################
+# ALERT: HIGH MEMORY USAGE
+##############################################################################
+
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: |
+            Memory usage is above 85%.
+            Possible causes:
+            - application leak
+            - attack-induced load
+            - insufficient resources
+
+##############################################################################
+# ALERT: LOW DISK SPACE
+##############################################################################
+
+      - alert: LowDiskSpace
+        expr: (node_filesystem_avail_bytes / node_filesystem_size_bytes) < 0.15
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Low disk space on {{ $labels.instance }}"
+          description: |
+            Disk space below 15%.
+            Immediate action recommended to prevent service disruption.
+
+##############################################################################
+# ALERT: NODE EXPORTER DOWN
+##############################################################################
+
+      - alert: NodeExporterDown
+        expr: up{job=~".*-node"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Node exporter down on {{ $labels.instance }}"
+          description: |
+            Metrics endpoint not reachable.
+            Possible causes:
+            - exporter service stopped
+            - firewall blocking port
+            - host unreachable
+
+##############################################################################
+# OPTIONAL: HIGH LOAD AVERAGE (LINUX)
+##############################################################################
+
+      - alert: HighLoadAverage
+        expr: node_load1 > 2
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High system load on {{ $labels.instance }}"
+          description: |
+            Load average is high.
+            Possible causes:
+            - CPU saturation
+            - excessive processes
+            - attack activity
+
+##############################################################################
+# OPTIONAL: NETWORK TRAFFIC SPIKE
+##############################################################################
+
+      - alert: NetworkTrafficSpike
+        expr: rate(node_network_receive_bytes_total[1m]) > 1000000
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Network traffic spike on {{ $labels.instance }}"
+          description: |
+            Unusual increase in incoming network traffic.
+            Possible causes:
+            - scanning activity
+            - brute force attempts
+            - data exfiltration
+
+##############################################################################
+# END OF FILE
+##############################################################################

@@ -1,0 +1,53 @@
+
+title: Suspicious Reconnaissance / Discovery Activity
+id: c3f1a8b2-9e4d-4f0a-b7d2-soclab-recon-001
+status: experimental
+description: |
+  Detects execution of common reconnaissance and discovery commands that may
+  indicate an attacker performing local or remote enumeration. This rule is
+  intended to complement network-based detections (e.g., Nmap seen in Security
+  Onion) with host-side evidence where command logging is available.
+author: Vincent Tita
+date: 2026/04/07
+references:
+  - https://attack.mitre.org/techniques/T1046/
+  - https://attack.mitre.org/techniques/T1082/
+logsource:
+  product: windows
+  category: process_creation
+  # Note:
+  # Requires process creation logging (e.g., Sysmon Event ID 1 or Windows 4688)
+detection:
+  selection_cmd:
+    CommandLine|contains:
+      - nmap
+      - netstat
+      - arp
+      - ipconfig
+      - whoami
+      - hostname
+  selection_img:
+    Image|endswith:
+      - \nmap.exe
+      - \netstat.exe
+      - \arp.exe
+      - \ipconfig.exe
+      - \whoami.exe
+      - \hostname.exe
+  condition: selection_cmd or selection_img
+fields:
+  - Image
+  - CommandLine
+  - ParentImage
+  - User
+  - Computer
+  - ProcessId
+falsepositives:
+  - Administrative troubleshooting
+  - IT inventory or diagnostics scripts
+  - Monitoring/management tools executing discovery commands
+level: medium
+tags:
+  - attack.discovery
+  - attack.t1046        # Network Service Discovery
+  - attack.t1082        # System Information Discovery

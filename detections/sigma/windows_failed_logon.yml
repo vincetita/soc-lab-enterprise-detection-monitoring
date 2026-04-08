@@ -1,0 +1,34 @@
+
+title: Suspicious Windows Failed Logon Activity
+id: 7a9c2d4e-1b3f-4b8f-9e21-soclab4625
+status: experimental
+description: |
+  Detects repeated failed logon attempts on Windows systems using Event ID 4625.
+  This can indicate brute-force attempts or password guessing attacks.
+  Designed to align with SOC lab brute-force simulation scenarios.
+author: Vincent Tita
+date: 2026/04/07
+references:
+  - https://attack.mitre.org/techniques/T1110/
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4625
+  condition: selection
+fields:
+  - EventID
+  - TargetUserName
+  - IpAddress
+  - LogonType
+  - FailureReason
+  - WorkstationName
+falsepositives:
+  - User mistyping password
+  - Expired credentials
+  - Misconfigured services repeatedly attempting authentication
+level: medium
+tags:
+  - attack.credential_access
+  - attack.t1110s

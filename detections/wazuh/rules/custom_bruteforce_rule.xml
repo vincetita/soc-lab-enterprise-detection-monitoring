@@ -1,0 +1,62 @@
+<!--
+##############################################################################
+# SOC LAB - CUSTOM WAZUH RULE
+# File: custom_bruteforce_rule.xml
+#
+# Purpose:
+# Detect SSH brute-force behavior based on repeated failed login attempts.
+#
+# Design Goals:
+# - Identify multiple failed SSH logins from same source
+# - Escalate severity after threshold
+# - Map to MITRE ATT&CK (T1110 - Brute Force)
+##############################################################################
+-->
+
+<group name="custom,authentication,bruteforce">
+
+  <!--
+  ##########################################################################
+  # RULE 1: BASE SSH FAILED LOGIN DETECTION
+  # Matches failed SSH authentication attempts in Linux logs
+  ##########################################################################
+  -->
+  <rule id="100001" level="5">
+    <if_sid>5710</if_sid>
+    <description>SSH login failed (base detection)</description>
+    <group>authentication_failed,ssh</group>
+  </rule>
+
+  <!--
+  ##########################################################################
+  # RULE 2: BRUTE FORCE DETECTION (FREQUENCY-BASED)
+  # Triggers when multiple failed logins occur within a short time window
+  ##########################################################################
+  -->
+  <rule id="100002" level="10" frequency="6" timeframe="60">
+    <if_matched_sid>100001</if_matched_sid>
+    <same_source_ip />
+    <description>SSH brute force attack detected (multiple failed logins)</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,bruteforce,ssh</group>
+  </rule>
+
+  <!--
+  ##########################################################################
+  # RULE 3: ESCALATED BRUTE FORCE DETECTION (HIGH SEVERITY)
+  # Triggers when attack intensity increases
+  ##########################################################################
+  -->
+  <rule id="100003" level="14" frequency="12" timeframe="120">
+    <if_matched_sid>100001</if_matched_sid>
+    <same_source_ip />
+    <description>High-volume SSH brute force attack detected</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failures,bruteforce,ssh,high_severity</group>
+  </rule>
+
+</group>

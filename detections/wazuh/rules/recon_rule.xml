@@ -1,0 +1,76 @@
+
+<!--
+##############################################################################
+# SOC LAB - CUSTOM WAZUH RULE
+# File: recon_rule.xml
+#
+# Purpose:
+# Detect reconnaissance-related activity and suspicious discovery behavior.
+#
+# Notes:
+# Recon is often easier to validate with Security Onion than with host logs
+# alone, so this rule is designed as a HOST-SIDE supporting signal.
+#
+# Design Goals:
+# - Identify suspicious discovery-oriented commands or log patterns
+# - Support correlation with network-based recon evidence
+# - Map to MITRE ATT&CK T1046 where applicable
+##############################################################################
+-->
+
+<group name="custom,recon,discovery">
+
+  <!--
+  ##########################################################################
+  # RULE 1: BASE SUSPICIOUS RECON COMMAND DETECTION
+  # This rule is designed for environments where shell/audit/sysmon-style
+  # logs capture command execution.
+  #
+  # Matches examples such as:
+  # - nmap
+  # - netstat
+  # - ss
+  # - arp
+  # - whoami / ipconfig / ifconfig / hostname (depending on logging strategy)
+  ##########################################################################
+  -->
+  <rule id="100010" level="6">
+    <match>nmap|netstat|ss |arp |ifconfig|ipconfig|hostname|whoami</match>
+    <description>Suspicious reconnaissance or discovery command observed</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>recon,discovery,command_execution</group>
+  </rule>
+
+  <!--
+  ##########################################################################
+  # RULE 2: REPEATED RECON / DISCOVERY ACTIVITY
+  # Escalates when multiple discovery-like events occur within a short window.
+  ##########################################################################
+  -->
+  <rule id="100011" level="10" frequency="5" timeframe="120">
+    <if_matched_sid>100010</if_matched_sid>
+    <description>Repeated reconnaissance activity detected</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>recon,discovery,repeated_activity</group>
+  </rule>
+
+  <!--
+  ##########################################################################
+  # RULE 3: HIGH-VOLUME RECON SIGNAL
+  # Escalates further if the activity intensity increases.
+  ##########################################################################
+  -->
+  <rule id="100012" level="13" frequency="10" timeframe="180">
+    <if_matched_sid>100010</if_matched_sid>
+    <description>High-volume reconnaissance activity detected</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>recon,discovery,high_severity</group>
+  </rule>
+
+</group>

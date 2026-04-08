@@ -1,0 +1,103 @@
+
+##############################################################################
+# SOC LAB - ALERTMANAGER CONFIGURATION
+# File: alertmanager.yml
+#
+# Purpose:
+# Defines how Prometheus alerts are routed, grouped, and notified.
+#
+# Design Goals:
+# - Clear alert routing
+# - Simple but realistic notification flow
+# - Easy to extend (email, Slack, webhook)
+##############################################################################
+
+global:
+  resolve_timeout: 5m
+
+##############################################################################
+# ROUTING TREE
+##############################################################################
+
+route:
+  receiver: "default-receiver"
+
+  group_by: ["alertname", "instance"]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 1h
+
+  routes:
+    # Critical alerts go to high-priority receiver
+    - match:
+        severity: critical
+      receiver: "critical-receiver"
+
+    # Warning alerts go to standard receiver
+    - match:
+        severity: warning
+      receiver: "warning-receiver"
+
+##############################################################################
+# RECEIVERS
+##############################################################################
+
+receivers:
+
+  ##########################################################################
+  # DEFAULT RECEIVER (fallback)
+  ##########################################################################
+  - name: "default-receiver"
+    webhook_configs:
+      - url: "http://localhost:5001/alert"
+        send_resolved: true
+
+  ##########################################################################
+  # CRITICAL ALERT RECEIVER
+  ##########################################################################
+  - name: "critical-receiver"
+    email_configs:
+      - to: "your-email@example.com"
+        from: "soc-lab@monitoring.local"
+        smarthost: "smtp.gmail.com:587"
+        auth_username: "your-email@example.com"
+        auth_password: "your-app-password"
+        require_tls: true
+        send_resolved: true
+
+  ##########################################################################
+  # WARNING ALERT RECEIVER
+  ##########################################################################
+  - name: "warning-receiver"
+    email_configs:
+      - to: "your-email@example.com"
+        from: "soc-lab@monitoring.local"
+        smarthost: "smtp.gmail.com:587"
+        auth_username: "your-email@example.com"
+        auth_password: "your-app-password"
+        require_tls: true
+        send_resolved: false
+
+##############################################################################
+# INHIBITION RULES
+##############################################################################
+
+inhibit_rules:
+
+  # If a critical alert exists, suppress warning alerts of same type
+  - source_match:
+      severity: "critical"
+    target_match:
+      severity: "warning"
+    equal: ["alertname", "instance"]
+
+##############################################################################
+# TEMPLATES (OPTIONAL)
+##############################################################################
+
+# templates:
+#   - "/etc/alertmanager/templates/*.tmpl"
+
+##############################################################################
+# END OF FILE
+##############################################################################
